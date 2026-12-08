@@ -10,10 +10,10 @@ require (
 	github.com/mark3labs/mcp-go v0.58.0
 	github.com/pgvector/pgvector-go/pgx v0.4.1
 	github.com/tailscale/setec v0.0.0-20261002143449-bc168fdb2362
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 	golang.org/x/oauth2 v0.38.0
 	gopkg.in/yaml.v3 v3.0.1
-	tailscale.com v1.106.3
+	tailscale.com v1.106.4
 )
 
 require (
