@@ -1,15 +1,31 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Headless Renovate (no PR workflow; preset: homelab/default.json). It watches go.mod and the workflow's actions. A new version lands on main as a commit and the CI builds, vets, tests and lints it; nutrak and vimmary receive it when they raise their meltkit requirement.",
+  "description": "Renovate on GitHub (Mend app) with the shared preset; below only what meltkit adds to it. A merged update reaches the apps with the next tag.",
   "extends": [
-    "local>meltforce.net/homelab"
+    "github>meltforce/renovate-config"
   ],
   "postUpdateOptions": [
     "gomodTidy"
   ],
+  "customManagers": [
+    {
+      "description": "golangci-lint is pinned for the prebuilt binary in ci.yml and for the go install by scripts/setup (GOLANGCI_LINT_VERSION in scripts/lib/common.sh). One dependency, so both pins move in one PR.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^scripts/lib/common\\.sh$/",
+        "/^\\.github/workflows/ci\\.yml$/"
+      ],
+      "matchStrings": [
+        "GOLANGCI_LINT_VERSION=(?<currentValue>v\\S+)",
+        "golangci-lint-action@\\S+\\s+with:\\s+version: (?<currentValue>v\\S+)"
+      ],
+      "depNameTemplate": "golangci/golangci-lint",
+      "datasourceTemplate": "github-releases"
+    }
+  ],
   "packageRules": [
     {
-      "description": "A release is three days old before it is taken, so a broken release is usually withdrawn or fixed before it reaches main. The CI tests the commit after it landed; the undo is a revert of the commit.",
+      "description": "A release is three days old before it is taken, so a broken release is usually withdrawn or fixed before it merges.",
       "matchUpdateTypes": [
         "minor",
         "patch",
@@ -19,7 +35,7 @@
       "minimumReleaseAge": "3 days"
     },
     {
-      "description": "go.mod and go.sum are shared by every module update; one branch for all non-major updates writes them once instead of producing branches that conflict with each other. The go directive is excluded by the preset's own rule and moves alone.",
+      "description": "go.mod and go.sum are shared by every module update; one PR for all non-major updates.",
       "matchManagers": [
         "gomod"
       ],
@@ -29,11 +45,11 @@
         "pin",
         "digest"
       ],
-      "groupName": "go modules non-major",
       "matchDepTypes": [
         "require",
         "indirect"
-      ]
+      ],
+      "groupName": "go modules non-major"
     }
   ]
 }

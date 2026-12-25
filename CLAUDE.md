@@ -2,7 +2,7 @@
 
 Shared Go library for meltforce services. Provides reusable infrastructure packages so each service focuses on business logic, not boilerplate.
 
-Currently used by: **totalrecall** (personal knowledge system), **vimmary** (YouTube video summaries).
+Used by vimmary, FreeReps and other Go services; each pins a tag.
 
 ## Packages
 
@@ -78,25 +78,40 @@ pkg/auth/         # sessions, local passwords, OIDC login, access tokens, auth t
 - **Interface-based**: Middleware uses interfaces (`whoisClient`, `userStore`) for testability.
 - **Embed and extend**: Apps embed meltkit config structs into their own config, adding app-specific fields.
 
-## Git Push
+## Checks
 
-Source of truth is the in-house Forgejo (`git.coydog-fence.ts.net/meltforce.net/meltkit`, tailnet-only). GitHub (`github.com/meltforce/meltkit`) is a public push-mirror.
+`scripts/setup`, `scripts/test` and `scripts/lint` are the checks; CI, the hooks
+in `.claude/settings.json` and sessions call only these. Run `scripts/lint` and
+`scripts/test` before committing. A new test carries a doc comment saying which
+failure it would catch.
 
-```bash
-# Forgejo push uses the credential helper (setec-backed)
-git remote set-url origin https://git.coydog-fence.ts.net/meltforce.net/meltkit.git
-git push
-```
+## Git
 
-## Key Commands
+GitHub `meltforce/meltkit` is canonical and public: no secret, internal address
+or production log goes into commits, PRs or issues. Work on a `claude/*` branch
+(Codex: `codex/*`), open a PR from the template and enable auto-merge (squash)
+when opening it; it merges once `test`, `lint` and `review` are green. No push
+to `main`. Stage paths explicitly.
 
-```bash
-# Run tests
-go test ./...
+A PR has to be up to date with `main` before it merges. Auto-merge does not
+update a branch: after another PR has merged, run
+`gh pr update-branch <number>`.
 
-# Run tests with race detector
-go test -race ./...
-```
+A PR from a fork gets no secrets, so `review` stays red on it. Before its change
+is taken over into a branch of this repo, read the diff of `.github/`,
+`.claude/` and `scripts/`.
+
+## Releases
+
+The apps import `github.com/meltforce/meltkit` at a tag. A release is a tag
+`vX.Y.Z` on a commit of `main`; Renovate raises the requirement in the apps. A
+published tag is never moved, because the Go checksum database keeps its first
+content. A change that breaks an exported API or the behaviour an app relies on
+raises the minor version and is named in the commit message.
+
+Migrations in `pkg/auth/migrations` are additive
+(`scripts/check-migrations.sh`), because a rolled-back app runs on the newer
+schema.
 
 ## Dependencies
 
@@ -110,14 +125,3 @@ go test -race ./...
 - `tailscale.com` — tsnet, local client
 - `tailscale/setec` — secret management
 - `yaml.v3` — config parsing
-
-## CI
-
-Forgejo Actions runs on push to `main` and on PRs (`.forgejo/workflows/ci.yml`): build, vet, test (`-race`), golangci-lint, govulncheck. Runs on the `bob-01` runner using the `docker` label.
-
-govulncheck is `continue-on-error` due to a Go 1.25 / x/tools compatibility panic. Remove the flag once upstream fixes it.
-
-## Related Projects
-
-- **totalrecall** (`../totalrecall/`) — Original extraction source. To be refactored to import meltkit.
-- **vimmary** (`../vimmary/`) — First new consumer. See `../vimmary/CONCEPT.md`.
