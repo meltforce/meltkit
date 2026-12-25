@@ -28,7 +28,8 @@ pkg/auth/         # sessions, local passwords, OIDC login, access tokens, auth t
 - `DB` struct wrapping `pgxpool.Pool`
 - `New(ctx, dsn, ...Option)` — connection pool factory
 - `WithPgvector()` option — registers pgvector types via `AfterConnect` hook
-- `RunMigrations(dsn, migrationsFS)` — golang-migrate with embedded SQL
+- `RunMigrations(dsn, migrationsFS)` — golang-migrate with embedded SQL; refuses a database above the last migration
+- `Migrate(dsn, migrationsFS)` — the same, but leaves such a database alone and reports `Ahead`, so an older image starts after a rollback. Needs additive migrations
 - `Close()` for graceful shutdown
 
 ### pkg/server
@@ -68,7 +69,7 @@ pkg/auth/         # sessions, local passwords, OIDC login, access tokens, auth t
 - `UserResolver` (app) maps an `Identity` to an app user; `LoginLookup` is required for `oidc.link_by_email`
 - `ListSessions`, `RevokeSession`, `RevokeUserSessions`, `CreatePasswordUser`, `SetPassword`, `ChangePassword` (shares the username login limit, `ErrRateLimited`), `DeleteUser` (also removes tokens), `IsInitialAdmin`
 - `StartOIDCLink(w, r, userID, next)` — called from an authenticated app route; links the provider identity to that user. The pending link is stored server-side under the state's hash (`auth_oidc_links`, 10 min, single use). `ListIdentities`, `UnlinkIdentity`
-- `NewPgxStore(pool)` implements `Store`; `RunMigrations(dsn)` records versions in `auth_schema_migrations`
+- `NewPgxStore(pool)` implements `Store`; `RunMigrations(dsn)` and `Migrate(dsn)` record versions in `auth_schema_migrations` and accept a schema a newer meltkit has migrated; new auth migrations stay additive
 
 ## Patterns
 

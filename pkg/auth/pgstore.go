@@ -28,16 +28,25 @@ func Migrations() fs.FS {
 }
 
 // RunMigrations applies Migrations to the database at dsn (URL form),
-// recording versions in MigrationsTable.
+// recording versions in MigrationsTable. A database that a newer meltkit has
+// migrated further is left alone; Migrate reports that state.
 func RunMigrations(dsn string) error {
+	_, err := Migrate(dsn)
+	return err
+}
+
+// Migrate is RunMigrations with a report of what it found (db.Migrate). The
+// auth migrations are additive, so an app rolled back to an older image starts
+// on the newer auth schema.
+func Migrate(dsn string) (db.Migration, error) {
 	u, err := url.Parse(dsn)
 	if err != nil || u.Scheme == "" {
-		return fmt.Errorf("auth migrations: dsn must be a postgres:// URL")
+		return db.Migration{}, fmt.Errorf("auth migrations: dsn must be a postgres:// URL")
 	}
 	q := u.Query()
 	q.Set("x-migrations-table", MigrationsTable)
 	u.RawQuery = q.Encode()
-	return db.RunMigrations(u.String(), Migrations())
+	return db.Migrate(u.String(), Migrations())
 }
 
 // Querier is the subset of *pgxpool.Pool that PgxStore uses.
