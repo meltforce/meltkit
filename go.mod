@@ -13,7 +13,7 @@ require (
 	golang.org/x/crypto v0.62.0
 	golang.org/x/oauth2 v0.38.0
 	gopkg.in/yaml.v3 v3.0.1
-	tailscale.com v1.106.7
+	tailscale.com v1.106.8
 )
 
 require (
